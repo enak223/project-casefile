@@ -232,6 +232,7 @@ VMware Workstation, dual-interface netplan (NAT + host-only), all services conta
 - Active Response scripts require analyst approval via the n8n gate — no autonomous blocking
 - Homelab is fully isolated on host-only networking; attack traffic never leaves the lab
 - Alert data sent to the Claude API contains lab-only IPs and synthetic accounts
+- TLS certificate verification is turned off for the DFIR-IRIS API call in `wazuh-to-iris.json`, because IRIS uses a self-signed certificate in the homelab. Turn it back on (or trust the IRIS CA) before using this outside an isolated lab.
 
 ---
 

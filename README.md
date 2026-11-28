@@ -173,7 +173,7 @@ Deploy scripts from `wazuh/active-response/` to agents and add the command/AR bl
 |---|---|---|
 | Wazuh rule **5763** (stock, level 10) | SSH brute force: repeated failed authentication | T1110 / T1110.001 |
 | Wazuh rule **5712** (stock) | SSH brute force against non-existent users | T1110 |
-| Wazuh rule **101002** (custom) | New local user account created | T1136.001 |
+| Wazuh rule **101002** (custom, from [Project Tripwire](https://github.com/enak223/project-tripwire/blob/main/rules/persistence/T1136.001-local-account/wazuh_rule.xml)) | New local user account created | T1136.001 |
 
 Active Response commands:
 | Command | Action | Trigger |

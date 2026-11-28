@@ -171,7 +171,9 @@ Deploy scripts from `wazuh/active-response/` to agents and add the command/AR bl
 
 | Rule / AR | Purpose | MITRE |
 |---|---|---|
-| _TBD in v0.2_ | | |
+| Wazuh rule **5763** (stock, level 10) | SSH brute force: repeated failed authentication | T1110 / T1110.001 |
+| Wazuh rule **5712** (stock) | SSH brute force against non-existent users | T1110 |
+| Wazuh rule **101002** (custom) | New local user account created | T1136.001 |
 
 Active Response commands:
 | Command | Action | Trigger |
@@ -201,14 +203,14 @@ Claude receives the normalized alert JSON and returns a structured verdict:
 
 The verdict drives routing: `benign` alerts are auto-closed with a note; `true_positive` and `needs_review` become IRIS cases with IOCs attached as artifacts.
 
-### 📊 Triage Metrics *(populated in v0.5)*
+### 📊 Triage Metrics
 
 | Metric | Result |
 |---|---|
-| Alert → documented case time | _TBD_ |
-| Triage accuracy (vs. manual verdict) | _TBD_ |
-| False positive suppression rate | _TBD_ |
-| Approval → response execution time | _TBD_ |
+| Alert → documented case time | **~7s average** (6.05–9.04s, n=4) |
+| Triage accuracy (vs. manual verdict) | **3/4 (75%)**: the miss was an under-escalation caught by the approval gate |
+| False positive suppression rate | Not measured yet: the validation set had no benign alerts |
+| Approval → response execution time | **~3s** (approval click → `iptables` DROP on the target) |
 
 ---
 

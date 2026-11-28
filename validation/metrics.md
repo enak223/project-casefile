@@ -23,9 +23,6 @@ DFIR-IRIS `alert_creation_time`, same execution ID. Attack: SSH brute-force
   confidence) vs `block_ip` (0.75) on identical attack traffic — carried
   forward into the triage-accuracy analysis below.
 
-## Triage Accuracy
-_TBD — part 2 of v0.5._
-
 ## Triage Accuracy (Claude L1 verdict vs. analyst ground truth)
 
 Claude's L1 verdict compared against manual analyst disposition across 4 alerts

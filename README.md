@@ -99,31 +99,23 @@ Project Casefile is an end-to-end Security Orchestration, Automation, and Respon
 ```
 project-casefile/
 ├── README.md
+├── CASE_STUDY_ssh_bruteforce.md    # deep-dive incident walkthrough
 ├── docs/
-│   ├── architecture.md
-│   ├── CASE_STUDY_<name>.md        # deep-dive incident walkthrough
+│   ├── ENGINEERING_NOTES.md
 │   └── screenshots/
 ├── n8n/
-│   ├── workflows/
-│   │   ├── wazuh-to-iris.json      # ingestion + dedupe workflow
-│   │   ├── claude-triage.json      # AI triage sub-workflow
-│   │   └── active-response.json    # approval → AR workflow
-│   └── README.md
+│   └── workflows/
+│       └── wazuh-to-iris.json      # full pipeline: ingest → Claude triage → IRIS → approval → Active Response
 ├── wazuh/
-│   ├── ossec-integration.conf      # webhook integration block
-│   ├── active-response/
-│   │   ├── disable-account.sh      # custom AR script
-│   │   └── ar-config.conf          # AR command/config blocks
+│   ├── active-response/            # (planned) custom AR scripts, e.g. disable-account
 │   └── custom-rules/
 ├── iris/
-│   ├── docker-compose.yml
-│   └── api-examples/               # Postman collection / curl examples
+│   └── api-examples/               # (planned) curl examples
 ├── triage/
 │   ├── prompt-schema.md            # Claude triage prompt + JSON schema
 │   └── sample-outputs/
 └── validation/
-    ├── atomic-tests.md             # techniques run + results
-    └── metrics.md                  # accuracy & timing tables
+    └── metrics.md                  # triage accuracy, timings
 ```
 
 ---
@@ -232,6 +224,8 @@ VMware Workstation, dual-interface netplan (NAT + host-only), all services conta
 - All API keys and secrets stored in `.env` files — **never committed** (see `.gitignore`)
 - IRIS default credentials rotated on first boot
 - Active Response scripts require analyst approval via the n8n gate — no autonomous blocking
+- Block targets are filtered in code before any approval request: only an `ip`-type IOC with a valid IPv4 address qualifies, and lab infrastructure (manager, gateways, DHCP, monitored hosts) plus the alerting agent are on an allowlist. Added after the AI proposed blocking the SIEM host itself (192.168.248.20) on 2026-12-02
+- Approval is only requested when the AI recommends `block_ip`; email addresses in the exported workflow are placeholders
 - Homelab is fully isolated on host-only networking; attack traffic never leaves the lab
 - Alert data sent to the Claude API contains lab-only IPs and synthetic accounts
 - TLS certificate verification is turned off for the DFIR-IRIS API call in `wazuh-to-iris.json`, because IRIS uses a self-signed certificate in the homelab. Turn it back on (or trust the IRIS CA) before using this outside an isolated lab.

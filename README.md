@@ -246,7 +246,7 @@ Cybersecurity professional — SOC analysis, detection engineering, vulnerabilit
 
 GitHub: [@enak223](https://github.com/enak223) • LinkedIn: [eliezerfuentes](https://linkedin.com/in/eliezerfuentes)
 
-**Related projects:** [Tripwire](https://github.com/enak223/project-tripwire) • [GhostNet](https://github.com/enak223/project-ghostnet) • [NullByte](https://github.com/enak223/project-nullbyte) • [Watchtower](https://github.com/enak223/project-watchtower)
+**Related projects:** [Tripwire](https://github.com/enak223/project-tripwire) • [GhostNet](https://github.com/enak223/project-ghostnet) • [CVETriage](https://github.com/enak223/cvetriage) • [Watchtower](https://github.com/enak223/project-watchtower)
 
 ---
 

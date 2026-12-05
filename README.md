@@ -30,7 +30,7 @@ Project Casefile is an end-to-end Security Orchestration, Automation, and Respon
 ```
 ┌──────────────┐      ┌───────────────┐      ┌───────────────┐       ┌──────────────┐
 │  Endpoints   │────▶│Wazuh Manager  │───▶  │  n8n Webhook  │────▶ │ Claude Triage│
-│ (agents)     │      │ rule.level ≥7 │      │ dedupe/parse  │       │ verdict+IOCs │
+│ (agents)     │      │ rule.level ≥9 │      │ dedupe/parse  │       │ verdict+IOCs │
 └──────────────┘      └───────────────┘      └───────────────┘       └──────┬───────┘
                                                                             |
                                 ┌───────────────────────────────────────────▼──────┐
@@ -46,7 +46,7 @@ Project Casefile is an end-to-end Security Orchestration, Automation, and Respon
 ```
 
 **Flow:**
-1. Wazuh agents detect suspicious activity → manager forwards alerts (level ≥ 7) to n8n via webhook integration
+1. Wazuh agents detect suspicious activity → manager forwards alerts (level ≥ 9) to n8n via webhook integration
 2. n8n parses, deduplicates, and correlates alerts (one brute force ≠ 40 cases)
 3. Claude performs L1 triage: verdict (true positive / benign / needs review), MITRE mapping, IOC extraction, written analysis
 4. n8n creates the IRIS case with Claude's output attached as artifacts and notes
@@ -91,6 +91,7 @@ Project Casefile is an end-to-end Security Orchestration, Automation, and Respon
 | **v0.3** | Claude L1 triage layer (verdicts, IOCs, analyst notes) | ✅ Complete |
 | **v0.4** | Human-in-the-loop Active Response (firewall-drop, account disable) | ✅ Complete |
 | **v0.5** | Validation + metrics: detection-to-case timing, triage accuracy vs. analyst ground truth | ✅ Complete |
+| **v0.6** | Alert volume tuning: forward level ≥ 9, throttle Suricata Nmap signatures, Tripwire 101001 false positives | ✅ Complete |
 
 ---
 
@@ -143,11 +144,13 @@ Add to `ossec.conf` on the manager:
 <integration>
   <name>custom-n8n</name>
   <hook_url>http://<n8n-host>:5678/webhook/wazuh-casefile</hook_url>
-  <level>7</level>
+  <level>9</level>
   <alert_format>json</alert_format>
 </integration>
 ```
-Restart the manager.
+Restart the manager. Level 9 keeps every forwarded Tripwire detection (the lowest is 101004 at level 9) and drops routine level 7–8 noise (FIM changes, rootcheck, dpkg, medium CVEs). See [Engineering Notes #9](docs/ENGINEERING_NOTES.md).
+
+> **Docker note:** in the single-node `wazuh-docker` deployment, a plain `docker restart` did not apply an edit to the host's `config/wazuh_cluster/wazuh_manager.conf`. Confirm inside the container with `grep -A4 custom-n8n /var/ossec/etc/ossec.conf`; if it still shows the old value, copy the file into `/var/ossec/etc/ossec.conf` (or recreate the container) and restart again.
 
 ### 3. Import n8n workflows
 Import the JSON files from `n8n/workflows/` and set credentials for the IRIS API, Claude API, and Wazuh API.

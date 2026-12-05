@@ -99,6 +99,8 @@ else if (lvl >= 5)  sev = 3;    // 5–6  → Informational
 
 This collapsed ~20 alerts per attack down to one meaningful High-severity alert. Effectively deduplication at the source, before n8n.
 
+*Later change:* the live integration now uses a level threshold instead of a `rule_id` list, so Tripwire detections also reach triage. See #9 for how that threshold was chosen.
+
 ---
 
 ### Minor / environment notes
@@ -164,3 +166,41 @@ lvl >= 13 -> 6 (Critical) ; >= 10 -> 5 (High) ; >= 7 -> 4 (Low) ; >= 5 -> 3 (Inf
 4. Consolidate: Snapshot Manager → delete the snapshot (this *merges* the delta into the base, preserving current state and reclaiming space).
 
 **Lesson:** Don't run homelab VMs on a near-full drive, and don't let snapshots live for weeks — the delta grows unbounded. All work was recovered; n8n persists workflows to its own DB, so nothing was lost.
+
+---
+
+## v0.6 — Alert Volume Tuning (2026-12-04)
+
+### 9. Every level ≥ 7 alert became a Claude call and an IRIS alert
+
+**Symptom:** IRIS received **841 alerts on Dec 3 and 345 on Dec 4**. Each one is a Claude API call, and most were routine system activity.
+
+**Root cause:** The integration forwarded everything at level ≥ 7. Replaying the Dec 3–4 alert archives showed **1,212** alerts at that threshold. The bulk was routine:
+
+| Source | Rule(s) | Level |
+|---|---|---|
+| Suricata scan alerts from the lab's own Kali Nmap runs | 86601 | 10 (453 alerts) |
+| File integrity changes | 550 | 7 |
+| Rootcheck | 510 | 7 |
+| Package installs/upgrades | 2902 / 2904 | 7 |
+| Windows 11 CVEs (medium) | 23504 | 7 |
+
+**Fix 1 — raise the integration to level 9.** Checked first that no forwarded custom rule falls below it: Sparring rules (100600–100602) and Tripwire 101011/101012/101014 are levels 3–5 and were never forwarded; the lowest forwarded Tripwire rule, 101004, is level 9. Replay: **1,212 → 584**.
+
+**Fix 2 — throttle the Nmap signatures in Suricata.** 453 of the remaining 584 were rule 86601, and 347 of those came from one Emerging Threats signature, **sid 2024364 "ET SCAN Possible Nmap User-Agent Observed"**. It fires once per HTTP request from Nmap's scripts, and the SIEM host serves several web ports. In `/etc/suricata/threshold.config`:
+
+```
+threshold gen_id 1, sig_id 2024364, type limit, track by_src, count 1, seconds 600
+threshold gen_id 1, sig_id 2036252, type limit, track by_src, count 1, seconds 600
+```
+
+The file sits outside the downloaded ruleset, so `suricata-update` never overwrites it, and a live rule reload (USR2) re-reads it (`Threshold config parsed: 2 rule(s) found`). The custom Tripwire rule **sid 1000101 was deliberately left out**: a threshold.config entry *overrides* a signature's own `threshold` keyword, which would replace its "20 SYNs in 10 s" condition and make it alert on a single SYN.
+
+**Fix 3 — Tripwire 101001 false positives** (level 12, so above the new threshold). Child rules 101018–101020 at level 3 handle denied reads (EACCES) and Wazuh-agent `ps` reads without a login session. Details are in the [Tripwire runbook](https://github.com/enak223/project-tripwire/blob/main/rules/credential-access/T1003.007-proc-filesystem/RUNBOOK.md).
+
+**Verified:** the next CVETriage scan from Kali (Dec 4, 19:06) sent **8 alerts** to CASEFILE in total: one per ET signature, 4 from sid 1000101, and 2 promiscuous-mode alerts, most likely from restarting the manager container. Kali's scans on Dec 3 had sent 453.
+
+**Gotchas found along the way:**
+- In the single-node Docker deployment, `docker restart` did **not** apply an edit to the host's `wazuh_manager.conf`. The live `/var/ossec/etc/ossec.conf` kept the old value and an older timestamp. Always `grep` the live file after a restart.
+- Restarting the manager container right at midnight UTC appears to have stopped `wazuh-monitord` before it compressed the previous day's alert archive. `ossec-alerts-04.json` stayed uncompressed with no `.sum` file. No data was lost, but avoid restarts around 00:00 UTC.
+- With ~54,000 Suricata rules and about 1.8 GiB of RAM free, a live rule reload took 86 s during a scan, versus 39 s when idle. Suricata keeps inspecting traffic with the old rules until the swap.

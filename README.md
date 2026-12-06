@@ -30,7 +30,7 @@ Project Casefile is an end-to-end Security Orchestration, Automation, and Respon
 ```
 ┌──────────────┐      ┌───────────────┐      ┌───────────────┐       ┌──────────────┐
 │  Endpoints   │────▶│Wazuh Manager  │───▶  │  n8n Webhook  │────▶ │ Claude Triage│
-│ (agents)     │      │ rule.level ≥9 │      │ dedupe/parse  │       │ verdict+IOCs │
+│ (agents)     │      │ rule.level ≥9 │      │ normalize/map │       │ verdict+IOCs │
 └──────────────┘      └───────────────┘      └───────────────┘       └──────┬───────┘
                                                                             |
                                 ┌───────────────────────────────────────────▼──────┐
@@ -41,13 +41,13 @@ Project Casefile is an end-to-end Security Orchestration, Automation, and Respon
                                                        ▼
                                 ┌──────────────────────────────────────────────────┐
                                 │   n8n → Wazuh API → Active Response on agent     │
-                                │        (firewall-drop / disable account)         │
+                                │  (firewall-drop; disable-account planned)        │
                                 └──────────────────────────────────────────────────┘
 ```
 
 **Flow:**
 1. Wazuh agents detect suspicious activity → manager forwards alerts (level ≥ 9) to n8n via webhook integration
-2. n8n parses, deduplicates, and correlates alerts (one brute force ≠ 40 cases)
+2. n8n normalizes each alert and maps the Wazuh level to an IRIS severity. Alert volume is controlled at the source (only level ≥ 9 is forwarded, and noisy Suricata scan signatures are throttled); n8n-side deduplication is planned (v0.7)
 3. Claude performs L1 triage: verdict (true positive / benign / needs review), MITRE mapping, IOC extraction, written analysis
 4. n8n creates the IRIS case with Claude's output attached as artifacts and notes
 5. Analyst reviews the case in IRIS → approves response
@@ -61,7 +61,7 @@ Project Casefile is an end-to-end Security Orchestration, Automation, and Respon
 | Component | Role | Notes |
 |---|---|---|
 | **Wazuh 4.12** | SIEM / detection engine + Active Response | Docker deployment |
-| **n8n** | SOAR orchestration layer | Webhook ingestion, dedupe logic, API calls |
+| **n8n** | SOAR orchestration layer | Webhook ingestion, normalization, API calls |
 | **DFIR-IRIS** | Incident response / case management platform | Docker Compose, REST API |
 | **Claude API** | L1 triage agent | Structured JSON verdicts |
 | **Atomic Red Team** | Attack simulation / validation | Detection & pipeline testing |
@@ -74,9 +74,9 @@ Project Casefile is an end-to-end Security Orchestration, Automation, and Respon
 - 🔗 **Automated alert-to-case pipeline** — Wazuh detections become structured IRIS cases in under 60 seconds
 - 🧠 **AI L1 triage** — verdict, severity, MITRE ATT&CK technique mapping, and initial analyst notes generated per alert
 - 🧬 **IOC extraction as artifacts** — IPs, hashes, usernames, and file paths automatically attached to cases
-- 🔁 **Alert deduplication & correlation** — repeated alerts from the same source collapse into a single case
+- 🔁 **Alert volume control** — only level ≥ 9 alerts are forwarded and noisy Suricata scan signatures are throttled at the source (deduplication in n8n is planned)
 - ✅ **Human-in-the-loop response** — analyst approval gate before any Active Response executes
-- 🛡️ **Wazuh Active Response** — firewall-drop (IP block) and custom account-disable scripts
+- 🛡️ **Wazuh Active Response** — firewall-drop (IP block); a custom account-disable script is planned
 - 📜 **Full case timeline** — every automated step logged back into IRIS for audit trail
 - 📊 **Measured performance** — triage accuracy and response-time metrics from validation campaigns
 
@@ -87,11 +87,13 @@ Project Casefile is an end-to-end Security Orchestration, Automation, and Respon
 | Phase | Scope | Status |
 |---|---|---|
 | **v0.1** | DFIR-IRIS deployment, API exploration, manual case flow | ✅ Complete |
-| **v0.2** | Wazuh → n8n → IRIS ingestion with dedupe & severity mapping | ✅ Complete |
+| **v0.2** | Wazuh → n8n → IRIS ingestion with severity mapping | ✅ Complete |
 | **v0.3** | Claude L1 triage layer (verdicts, IOCs, analyst notes) | ✅ Complete |
-| **v0.4** | Human-in-the-loop Active Response (firewall-drop, account disable) | ✅ Complete |
+| **v0.4** | Human-in-the-loop Active Response (firewall-drop) | ✅ Complete |
 | **v0.5** | Validation + metrics: detection-to-case timing, triage accuracy vs. analyst ground truth | ✅ Complete |
 | **v0.6** | Alert volume tuning: forward level ≥ 9, throttle Suricata Nmap signatures, Tripwire 101001 false positives | ✅ Complete |
+| **v0.7** | n8n alert deduplication & correlation (one brute force ≠ 40 cases) | 🔲 Planned |
+| **v0.7** | `disable-account` Active Response (script + approval path) | 🔲 Planned |
 
 ---
 
@@ -174,7 +176,7 @@ Active Response commands:
 | Command | Action | Trigger |
 |---|---|---|
 | `firewall-drop` | Block source IP via iptables | Analyst approval |
-| `disable-account` | Disable local user account | Analyst approval |
+| `disable-account` *(planned, v0.7)* | Disable local user account | Analyst approval |
 
 ---
 

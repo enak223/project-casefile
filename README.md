@@ -41,7 +41,7 @@ Project Casefile is an end-to-end Security Orchestration, Automation, and Respon
                                                        ▼
                                 ┌──────────────────────────────────────────────────┐
                                 │   n8n → Wazuh API → Active Response on agent     │
-                                │  (firewall-drop; disable-account planned)        │
+                                │  (firewall-drop + disable-account)               │
                                 └──────────────────────────────────────────────────┘
 ```
 
@@ -76,7 +76,7 @@ Project Casefile is an end-to-end Security Orchestration, Automation, and Respon
 - 🧬 **IOC extraction as artifacts** — IPs, hashes, usernames, and file paths automatically attached to cases
 - 🔁 **Alert volume control** — only level ≥ 9 alerts are forwarded and noisy Suricata scan signatures are throttled at the source (deduplication in n8n is planned)
 - ✅ **Human-in-the-loop response** — analyst approval gate before any Active Response executes
-- 🛡️ **Wazuh Active Response** — firewall-drop (IP block); a custom account-disable script is planned
+- 🛡️ **Wazuh Active Response** — firewall-drop (IP block) and disable-account (lock the targeted user), both behind the analyst approval gate; disable-account uses the built-in agent script with a guard that skips root and system/service accounts
 - 📜 **Full case timeline** — every automated step logged back into IRIS for audit trail
 - 📊 **Measured performance** — triage accuracy and response-time metrics from validation campaigns
 
@@ -93,7 +93,7 @@ Project Casefile is an end-to-end Security Orchestration, Automation, and Respon
 | **v0.5** | Validation + metrics: detection-to-case timing, triage accuracy vs. analyst ground truth | ✅ Complete |
 | **v0.6** | Alert volume tuning: forward level ≥ 9, throttle Suricata Nmap signatures, Tripwire 101001 false positives | ✅ Complete |
 | **v0.7** | n8n alert deduplication & correlation (one brute force ≠ 40 cases) | 🔲 Planned |
-| **v0.7** | `disable-account` Active Response (script + approval path) | 🔲 Planned |
+| **v0.7** | `disable-account` Active Response — built-in agent script on the approval path, guarded to skip root/system accounts | ✅ Complete |
 
 ---
 
@@ -110,7 +110,7 @@ project-casefile/
 │   └── workflows/
 │       └── wazuh-to-iris.json      # full pipeline: ingest → Claude triage → IRIS → approval → Active Response
 ├── wazuh/
-│   ├── active-response/            # (planned) custom AR scripts, e.g. disable-account
+│   ├── active-response/            # disable-account AR notes (built-in script; manager command + n8n guard)
 │   └── custom-rules/
 ├── iris/
 │   └── api-examples/               # (planned) curl examples
@@ -176,7 +176,7 @@ Active Response commands:
 | Command | Action | Trigger |
 |---|---|---|
 | `firewall-drop` | Block source IP via iptables | Analyst approval |
-| `disable-account` *(planned, v0.7)* | Disable local user account | Analyst approval |
+| `disable-account` | Lock the targeted user account (built-in agent script) | Analyst approval; guard skips root/system |
 
 ---
 

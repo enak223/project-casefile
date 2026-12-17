@@ -273,6 +273,48 @@
       ],
       "id": "1857a7fa-641f-444c-bd64-a4f73b7215c6",
       "name": "Block IP"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Account Disable Guard\n// Locks a compromised account ONLY when the target is a real, non-system user.\n// The alert carries the account name (dstuser), not its uid, so system/privileged\n// accounts are screened by name. Returns one item (the account to disable) when safe;\n// returns [] to skip, so the downstream Disable Account node does not run on root,\n// a system/service account, or an alert that names no account.\nconst data = $('Normalize & Map Severity').first().json.normalized.data || {};\nconst user = String(data.dstuser || '').trim();\n\nconst SYSTEM_ACCOUNTS = new Set([\n  'root', 'daemon', 'bin', 'sys', 'sync', 'games', 'man', 'lp', 'mail', 'news',\n  'uucp', 'proxy', 'www-data', 'backup', 'list', 'irc', 'gnats', 'nobody',\n  'systemd-network', 'systemd-resolve', 'messagebus', 'sshd', '_apt',\n  'admin', 'administrator'\n]);\n\nif (!user) return [];                                   // no account named in the alert\nif (SYSTEM_ACCOUNTS.has(user.toLowerCase())) return []; // privileged/system - leave for a human\nreturn [{ json: { dstuser: user } }];"
+      },
+      "id": "acd55a30-86e6-42a8-bbe7-7366548dde16",
+      "name": "Account Disable Guard",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1392,
+        -1000
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "https://192.168.248.20:55000/active-response?agents_list=003",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Wazuh Auth').first().json.data.token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"command\": \"!disable-account\",\n  \"alert\": {\n    \"data\": {\n      \"dstuser\": \"{{ $('Account Disable Guard').first().json.dstuser }}\"\n    }\n  }\n}",
+        "options": {
+          "allowUnauthorizedCerts": true
+        }
+      },
+      "id": "b8044f3e-755e-4964-a567-720b64c44d84",
+      "name": "Disable Account",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -1184,
+        -1000
+      ]
     }
   ],
   "pinData": {},
@@ -381,6 +423,22 @@
         [
           {
             "node": "Block IP",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Account Disable Guard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Account Disable Guard": {
+      "main": [
+        [
+          {
+            "node": "Disable Account",
             "type": "main",
             "index": 0
           }

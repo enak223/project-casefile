@@ -78,7 +78,7 @@
         "messages": {
           "values": [
             {
-              "content": "=={{ JSON.stringify($json.normalized) }}"
+              "content": "==={{ JSON.stringify($('Normalize & Map Severity').item.json.normalized) }}"
             }
           ]
         },
@@ -315,6 +315,21 @@
         -1184,
         -1000
       ]
+    },
+    {
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ [$json.normalized.rule.id, ($json.normalized.data.srcip || ''), ($json.normalized.data.dstuser || ''), ($json.normalized.agent.id || ''), Math.floor($now.toMillis() / 600000)].join('|') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        -1760,
+        -1376
+      ],
+      "id": "b2cde4ec-b1f5-49d7-8f80-9565095b41cf",
+      "name": "Remove Duplicates"
     }
   ],
   "pinData": {},
@@ -334,7 +349,7 @@
       "main": [
         [
           {
-            "node": "Message a model",
+            "node": "Remove Duplicates",
             "type": "main",
             "index": 0
           }
@@ -439,6 +454,17 @@
         [
           {
             "node": "Disable Account",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Duplicates": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
             "type": "main",
             "index": 0
           }

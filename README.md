@@ -47,7 +47,7 @@ Project Casefile is an end-to-end Security Orchestration, Automation, and Respon
 
 **Flow:**
 1. Wazuh agents detect suspicious activity → manager forwards alerts (level ≥ 9) to n8n via webhook integration
-2. n8n normalizes each alert and maps the Wazuh level to an IRIS severity. Alert volume is controlled at the source (only level ≥ 9 is forwarded, and noisy Suricata scan signatures are throttled); n8n-side deduplication is planned (v0.7)
+2. n8n normalizes each alert and maps the Wazuh level to an IRIS severity, then **deduplicates**: repeated alerts with the same rule, source, target, and agent inside a 10-minute window collapse into one case (so a brute-force burst is one case, not 40). Alert volume is also controlled at the source (only level ≥ 9 is forwarded, and noisy Suricata scan signatures are throttled)
 3. Claude performs L1 triage: verdict (true positive / benign / needs review), MITRE mapping, IOC extraction, written analysis
 4. n8n creates the IRIS case with Claude's output attached as artifacts and notes
 5. Analyst reviews the case in IRIS → approves response
@@ -74,7 +74,7 @@ Project Casefile is an end-to-end Security Orchestration, Automation, and Respon
 - 🔗 **Automated alert-to-case pipeline** — Wazuh detections become structured IRIS cases in under 60 seconds
 - 🧠 **AI L1 triage** — verdict, severity, MITRE ATT&CK technique mapping, and initial analyst notes generated per alert
 - 🧬 **IOC extraction as artifacts** — IPs, hashes, usernames, and file paths automatically attached to cases
-- 🔁 **Alert volume control** — only level ≥ 9 alerts are forwarded and noisy Suricata scan signatures are throttled at the source (deduplication in n8n is planned)
+- 🔁 **Alert volume control & dedup** — only level ≥ 9 alerts are forwarded and noisy Suricata scan signatures are throttled at the source and n8n deduplicates repeated alerts (same rule/source/target) within a 10-minute window so one burst becomes a single case
 - ✅ **Human-in-the-loop response** — analyst approval gate before any Active Response executes
 - 🛡️ **Wazuh Active Response** — firewall-drop (IP block) and disable-account (lock the targeted user), both behind the analyst approval gate; disable-account uses the built-in agent script with a guard that skips root and system/service accounts
 - 📜 **Full case timeline** — every automated step logged back into IRIS for audit trail
@@ -92,7 +92,8 @@ Project Casefile is an end-to-end Security Orchestration, Automation, and Respon
 | **v0.4** | Human-in-the-loop Active Response (firewall-drop) | ✅ Complete |
 | **v0.5** | Validation + metrics: detection-to-case timing, triage accuracy vs. analyst ground truth | ✅ Complete |
 | **v0.6** | Alert volume tuning: forward level ≥ 9, throttle Suricata Nmap signatures, Tripwire 101001 false positives | ✅ Complete |
-| **v0.7** | n8n alert deduplication & correlation (one brute force ≠ 40 cases) | 🔲 Planned |
+| **v0.7** | n8n alert deduplication — one brute-force burst = one case (Remove Duplicates node, 10-min window) | ✅ Complete |
+| **v0.7** | Alert correlation — update the surviving case with a running duplicate count | 🔲 Planned |
 | **v0.7** | `disable-account` Active Response — built-in agent script on the approval path, guarded to skip root/system accounts | ✅ Complete |
 
 ---
